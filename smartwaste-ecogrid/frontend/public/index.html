@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoGrid — Smart Waste Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0f0d;--surface:#101810;--card:#141f16;--border:#1e3322;
+    --accent:#2dff72;--accent2:#00e5ff;--accent3:#ffdd00;--warn:#ff6b35;
+    --muted:#4a6b52;--text:#d4f0da;--text2:#8ab894;
+    --font-display:'Syne',sans-serif;--font-mono:'Space Mono',monospace;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:var(--font-mono);font-size:13px;min-height:100vh;overflow-x:hidden;}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(45,255,114,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(45,255,114,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+  .blob{position:fixed;border-radius:50%;filter:blur(120px);pointer-events:none;z-index:0;opacity:.1;animation:blobFloat 8s ease-in-out infinite;}
+  .blob1{width:500px;height:500px;background:var(--accent);top:-100px;left:-100px;}
+  .blob2{width:400px;height:400px;background:var(--accent2);bottom:-100px;right:0;animation-delay:-4s;}
+  @keyframes blobFloat{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,20px)}}
+  .shell{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:0 24px 40px;}
+  header{display:flex;align-items:center;justify-content:space-between;padding:24px 0 20px;border-bottom:1px solid var(--border);margin-bottom:28px;}
+  .logo{display:flex;align-items:center;gap:12px;}
+  .logo-icon{width:40px;height:40px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;animation:pulse 3s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(45,255,114,.4)}50%{box-shadow:0 0 0 10px rgba(45,255,114,0)}}
+  .logo-text{font-family:var(--font-display);font-size:22px;font-weight:800;letter-spacing:-.5px;}
+  .logo-text span{color:var(--accent);}
+  .logo-sub{font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;}
+  .header-right{display:flex;align-items:center;gap:16px;}
+  .live-badge{display:flex;align-items:center;gap:6px;background:rgba(45,255,114,.08);border:1px solid rgba(45,255,114,.2);border-radius:20px;padding:6px 14px;font-size:11px;color:var(--accent);letter-spacing:1px;}
+  .live-dot{width:7px;height:7px;background:var(--accent);border-radius:50%;animation:blink 1.2s step-start infinite;}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+  .stat-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+  .stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px 20px;position:relative;overflow:hidden;transition:border-color .2s,transform .2s;cursor:default;}
+  .stat-card:hover{border-color:var(--accent);transform:translateY(-2px);}
+  .stat-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;}
+  .stat-card.green::after{background:var(--accent)}.stat-card.cyan::after{background:var(--accent2)}.stat-card.yellow::after{background:var(--accent3)}.stat-card.orange::after{background:var(--warn)}
+  .stat-label{font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;}
+  .stat-value{font-family:var(--font-display);font-size:32px;font-weight:800;line-height:1;margin-bottom:4px;}
+  .stat-value.green{color:var(--accent)}.stat-value.cyan{color:var(--accent2)}.stat-value.yellow{color:var(--accent3)}.stat-value.orange{color:var(--warn)}
+  .stat-sub{font-size:10px;color:var(--text2);}
+  .main-grid{display:grid;grid-template-columns:1fr 340px;gap:16px;margin-bottom:16px;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+  .card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+  .card-title{font-family:var(--font-display);font-size:13px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;}
+  .card-tag{font-size:10px;padding:3px 8px;border-radius:4px;letter-spacing:1px;background:rgba(45,255,114,.1);color:var(--accent);border:1px solid rgba(45,255,114,.2);}
+  .bins-panel{padding:16px;display:flex;flex-direction:column;gap:10px;}
+  .bin-row{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;transition:border-color .2s;}
+  .bin-row:hover{border-color:var(--accent);}
+  .bin-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+  .bin-info{flex:1;min-width:0;}
+  .bin-name{font-family:var(--font-display);font-size:12px;font-weight:700;margin-bottom:4px;}
+  .bin-loc{font-size:10px;color:var(--muted);}
+  .bin-fill-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:4px;}
+  .bin-pct{font-family:var(--font-display);font-size:16px;font-weight:800;}
+  .fill-bar{width:60px;height:5px;background:rgba(255,255,255,.07);border-radius:3px;overflow:hidden;}
+  .fill-bar-inner{height:100%;border-radius:3px;transition:width .8s ease;}
+  .bottom-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+  .chart-area{padding:16px 20px;}
+  .bar-chart{display:flex;align-items:flex-end;gap:8px;height:120px;}
+  .bar-group{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;}
+  .bar-wrap{display:flex;gap:3px;align-items:flex-end;height:100px;}
+  .bar{width:14px;border-radius:3px 3px 0 0;cursor:pointer;transition:filter .2s;}
+  .bar:hover{filter:brightness(1.4);}
+  .bar.green{background:var(--accent)}.bar.cyan{background:var(--accent2)}
+  .bar-label{font-size:9px;color:var(--muted);letter-spacing:.5px;}
+  .legend{display:flex;gap:12px;padding:0 20px 16px;}
+  .leg-item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text2);}
+  .leg-dot{width:8px;height:8px;border-radius:2px;}
+  .alerts-list{padding:12px 16px;display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto;}
+  .alert-item{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:8px;font-size:11px;line-height:1.5;border-left:3px solid;}
+  .alert-item.critical{background:rgba(255,107,53,.08);border-color:var(--warn);color:#ffb49a;}
+  .alert-item.warning{background:rgba(255,221,0,.06);border-color:var(--accent3);color:#ffe97a;}
+  .alert-item.info{background:rgba(45,255,114,.06);border-color:var(--accent);color:var(--text2);}
+  .alert-icon{font-size:14px;flex-shrink:0;margin-top:1px;}
+  .alert-time{font-size:9px;opacity:.6;margin-top:2px;}
+  .resolve-btn{margin-left:auto;background:transparent;border:1px solid rgba(255,255,255,.1);color:var(--muted);padding:2px 7px;border-radius:4px;font-size:9px;cursor:pointer;font-family:var(--font-mono);}
+  .resolve-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .route-list{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:16px;}
+  .route-item{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:8px;font-size:11px;}
+  .route-name{font-family:var(--font-display);font-weight:700;font-size:12px;}
+  .route-meta{color:var(--muted);font-size:10px;margin-top:2px;}
+  .route-status{font-size:10px;padding:3px 8px;border-radius:20px;letter-spacing:.5px;font-weight:700;}
+  .route-status.active{background:rgba(45,255,114,.15);color:var(--accent);}
+  .route-status.pending{background:rgba(255,221,0,.1);color:var(--accent3);}
+  .route-status.done{background:rgba(74,107,82,.2);color:var(--muted);}
+  .route-status.urgent{background:rgba(255,107,53,.15);color:var(--warn);}
+  .donut-wrap{padding:20px;display:flex;flex-direction:column;align-items:center;gap:12px;}
+  .donut-labels{width:100%;display:flex;flex-direction:column;gap:6px;}
+  .donut-label-row{display:flex;justify-content:space-between;align-items:center;}
+  .donut-label-name{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2);}
+  .donut-color{width:8px;height:8px;border-radius:50%;}
+  .donut-label-val{font-family:var(--font-display);font-size:12px;font-weight:700;}
+  /* Simulator */
+  .sim-panel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-top:16px;}
+  .sim-title{font-family:var(--font-display);font-size:14px;font-weight:800;margin-bottom:4px;}
+  .sim-sub{font-size:11px;color:var(--muted);margin-bottom:16px;}
+  .sim-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
+  .sim-select,.sim-input{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;font-family:var(--font-mono);font-size:12px;}
+  .sim-select:focus,.sim-input:focus{outline:none;border-color:var(--accent);}
+  .sim-btn{background:var(--accent);color:#000;border:none;padding:8px 20px;border-radius:8px;font-family:var(--font-display);font-size:12px;font-weight:700;cursor:pointer;letter-spacing:.5px;}
+  .sim-btn:hover{background:#20cc5a;}
+  .sim-btn.red{background:var(--warn);color:#fff;}
+  .sim-btn.red:hover{background:#cc4e1e;}
+  .sim-result{margin-top:10px;padding:10px 14px;border-radius:8px;font-size:11px;display:none;}
+  .sim-result.ok{background:rgba(45,255,114,.1);border:1px solid rgba(45,255,114,.2);color:var(--accent);}
+  .sim-result.err{background:rgba(255,107,53,.1);border:1px solid rgba(255,107,53,.2);color:var(--warn);}
+  .loading{display:flex;align-items:center;justify-content:center;padding:40px;color:var(--muted);font-size:12px;letter-spacing:2px;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .spinner{width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin-right:8px;}
+  @media(max-width:900px){.main-grid{grid-template-columns:1fr}.bottom-grid{grid-template-columns:1fr}.stat-bar{grid-template-columns:1fr 1fr}.route-list{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+<div class="shell">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">♻️</div>
+      <div>
+        <div class="logo-text">Eco<span>Grid</span></div>
+        <div class="logo-sub">Smart Waste Management Platform</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div id="clock" style="font-size:11px;color:var(--muted);letter-spacing:1px;"></div>
+      <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+    </div>
+  </header>
+
+  <!-- Stats -->
+  <div class="stat-bar">
+    <div class="stat-card green">
+      <div class="stat-label">Total Bins</div>
+      <div class="stat-value green" id="s-total">—</div>
+      <div class="stat-sub" id="s-warn">loading...</div>
+    </div>
+    <div class="stat-card cyan">
+      <div class="stat-label">Recycling Rate</div>
+      <div class="stat-value cyan" id="s-recycle">—</div>
+      <div class="stat-sub">7-day average</div>
+    </div>
+    <div class="stat-card yellow">
+      <div class="stat-label">Active Vehicles</div>
+      <div class="stat-value yellow" id="s-vehicles">—</div>
+      <div class="stat-sub">on route today</div>
+    </div>
+    <div class="stat-card orange">
+      <div class="stat-label">Bins Need Attention</div>
+      <div class="stat-value orange" id="s-alerts">—</div>
+      <div class="stat-sub" id="s-alerts-sub">loading...</div>
+    </div>
+  </div>
+
+  <!-- Main Grid -->
+  <div class="main-grid">
+    <!-- City Map -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Live City Map — Sensor Network</div>
+        <div class="card-tag" id="map-tag">LOADING...</div>
+      </div>
+      <div style="padding:20px;">
+        <div style="width:100%;height:300px;background:linear-gradient(135deg,#0d1f11,#0a1a0e);border-radius:10px;border:1px solid var(--border);position:relative;overflow:hidden;">
+          <svg viewBox="0 0 680 300" width="100%" height="100%">
+            <g stroke="#1e3322" stroke-width="8" fill="none">
+              <line x1="0" y1="100" x2="680" y2="100"/><line x1="0" y1="200" x2="680" y2="200"/>
+              <line x1="120" y1="0" x2="120" y2="300"/><line x1="280" y1="0" x2="280" y2="300"/>
+              <line x1="450" y1="0" x2="450" y2="300"/><line x1="580" y1="0" x2="580" y2="300"/>
+            </g>
+            <g fill="#0d1c10" stroke="#182a1a" stroke-width="1">
+              <rect x="135" y="15" width="130" height="70" rx="4"/><rect x="295" y="15" width="140" height="70" rx="4"/>
+              <rect x="460" y="15" width="105" height="70" rx="4"/><rect x="10" y="115" width="95" height="70" rx="4"/>
+              <rect x="135" y="115" width="130" height="70" rx="4"/><rect x="295" y="115" width="140" height="70" rx="4"/>
+              <rect x="460" y="115" width="105" height="70" rx="4"/><rect x="595" y="115" width="75" height="70" rx="4"/>
+              <rect x="10" y="215" width="95" height="70" rx="4"/><rect x="135" y="215" width="130" height="70" rx="4"/>
+              <rect x="295" y="215" width="140" height="70" rx="4"/><rect x="460" y="215" width="105" height="70" rx="4"/>
+              <rect x="595" y="215" width="75" height="70" rx="4"/>
+            </g>
+            <rect x="10" y="15" width="95" height="70" rx="4" fill="#0d200e" stroke="#1a3320"/>
+            <text x="57" y="55" text-anchor="middle" fill="#2a6b35" font-size="9" font-family="monospace">PARK</text>
+            <polyline points="60,50 120,50 120,100 280,100 280,150 450,150 450,200 580,200" stroke="#2dff72" stroke-width="2" fill="none" stroke-dasharray="6,4" opacity="0.5">
+              <animate attributeName="stroke-dashoffset" from="0" to="-200" dur="3s" repeatCount="indefinite"/>
+            </polyline>
+            <g id="mapBins"></g>
+            <g font-family="monospace" font-size="9" fill="#4a6b52">
+              <circle cx="520" cy="270" r="4" fill="#ff6b35"/><text x="530" y="273">CRITICAL</text>
+              <circle cx="580" cy="270" r="4" fill="#ffdd00"/><text x="590" y="273">HIGH</text>
+              <circle cx="625" cy="270" r="4" fill="#2dff72"/><text x="635" y="273">OK</text>
+            </g>
+          </svg>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px;" id="mapStats">
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 14px;">
+            <div style="font-size:10px;color:var(--muted);letter-spacing:1px;margin-bottom:4px;">TOTAL COLLECTED</div>
+            <div id="ms-total" style="font-family:var(--font-display);font-size:20px;font-weight:800;color:var(--accent2);">—</div>
+          </div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 14px;">
+            <div style="font-size:10px;color:var(--muted);letter-spacing:1px;margin-bottom:4px;">RECYCLED</div>
+            <div id="ms-recycled" style="font-family:var(--font-display);font-size:20px;font-weight:800;color:var(--accent);">—</div>
+          </div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 14px;">
+            <div style="font-size:10px;color:var(--muted);letter-spacing:1px;margin-bottom:4px;">CO₂ SAVED</div>
+            <div id="ms-co2" style="font-family:var(--font-display);font-size:20px;font-weight:800;color:var(--accent3);">—</div>
+          </div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 14px;">
+            <div style="font-size:10px;color:var(--muted);letter-spacing:1px;margin-bottom:4px;">OVERFLOW PREVENTED</div>
+            <div id="ms-overflow" style="font-family:var(--font-display);font-size:20px;font-weight:800;color:var(--warn);">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bins Panel -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Smart Bin Status</div>
+        <div class="card-tag">REAL-TIME</div>
+      </div>
+      <div class="bins-panel" id="binsPanel">
+        <div class="loading"><div class="spinner"></div>LOADING BINS...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Grid -->
+  <div class="bottom-grid">
+    <!-- Chart -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">Weekly Collection</div></div>
+      <div class="chart-area"><div class="bar-chart" id="barChart"></div></div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-dot" style="background:var(--accent);"></div>Collected (kg)</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--accent2);"></div>Recycled (kg)</div>
+      </div>
+    </div>
+
+    <!-- Alerts -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">System Alerts</div>
+        <div class="card-tag" id="alertTag" style="background:rgba(255,107,53,.1);color:var(--warn);border-color:rgba(255,107,53,.2);">LOADING</div>
+      </div>
+      <div class="alerts-list" id="alertsList">
+        <div class="loading"><div class="spinner"></div>LOADING...</div>
+      </div>
+    </div>
+
+    <!-- Segregation Donut -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">Waste Segregation</div></div>
+      <div class="donut-wrap" id="donutWrap">
+        <div class="loading"><div class="spinner"></div>LOADING...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Routes -->
+  <div class="card" style="margin-top:16px;">
+    <div class="card-header">
+      <div class="card-title">AI Route Optimization</div>
+      <div class="card-tag" style="background:rgba(0,229,255,.08);color:var(--accent2);border-color:rgba(0,229,255,.2);">LIVE SCHEDULE</div>
+    </div>
+    <div class="route-list" id="routeList">
+      <div class="loading"><div class="spinner"></div>LOADING ROUTES...</div>
+    </div>
+  </div>
+
+  <!-- IoT Simulator -->
+  <div class="sim-panel">
+    <div class="sim-title">🔧 IoT Sensor Simulator</div>
+    <div class="sim-sub">Simulate real-time sensor data — update a bin's fill level or mark it as collected</div>
+    <div class="sim-controls">
+      <select class="sim-select" id="simBinSelect"><option value="">Select bin...</option></select>
+      <input type="number" class="sim-input" id="simFill" placeholder="Fill level (0-100)" min="0" max="100" style="width:180px;">
+      <button class="sim-btn" onclick="simulateFill()">📡 UPDATE SENSOR</button>
+      <button class="sim-btn red" onclick="simulateCollect()">🚛 MARK COLLECTED</button>
+    </div>
+    <div class="sim-result" id="simResult"></div>
+  </div>
+
+</div>
+
+<script>
+const API = 'http://localhost:3000/api';
+
+// ── Clock ─────────────────────────────────
+function tick() {
+  const n = new Date();
+  document.getElementById('clock').textContent =
+    n.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) + ' · ' +
+    n.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+tick(); setInterval(tick, 1000);
+
+// ── Fetch helper ──────────────────────────
+async function api(path) {
+  const r = await fetch(API + path);
+  return r.json();
+}
+
+// ── Bin color helpers ─────────────────────
+function binColor(status) {
+  if (status === 'critical') return 'var(--warn)';
+  if (status === 'warning')  return 'var(--accent3)';
+  return 'var(--accent)';
+}
+function binBg(status) {
+  if (status === 'critical') return 'rgba(255,107,53,0.15)';
+  if (status === 'warning')  return 'rgba(255,221,0,0.10)';
+  return 'rgba(45,255,114,0.10)';
+}
+function binEmoji(type) {
+  if (type === 'organic')    return '🌿';
+  if (type === 'recyclable') return '♻️';
+  if (type === 'hazardous')  return '⚠️';
+  return '🗑️';
+}
+
+// ── Load Dashboard ─────────────────────────
+async function loadDashboard() {
+  try {
+    const [statsRes, binsRes, alertsRes, routesRes] = await Promise.all([
+      api('/stats'), api('/bins'), api('/alerts'), api('/routes')
+    ]);
+
+    if (statsRes.success) renderStats(statsRes.data);
+    if (binsRes.success)  renderBins(binsRes.data);
+    if (alertsRes.success) renderAlerts(alertsRes.data);
+    if (routesRes.success) renderRoutes(routesRes.data);
+    if (statsRes.success) renderChart(statsRes.data.weekStats);
+    if (binsRes.success)  renderMapBins(binsRes.data);
+    if (statsRes.success) renderDonut(statsRes.data);
+    populateBinSelect(binsRes.data);
+  } catch (e) {
+    console.error('Failed to load:', e);
+    showError();
+  }
+}
+
+function showError() {
+  document.getElementById('binsPanel').innerHTML =
+    `<div style="padding:20px;color:var(--warn);font-size:12px;text-align:center;">
+      ⚠️ Cannot connect to backend.<br><br>
+      Make sure you ran:<br><code style="color:var(--accent);">npm install</code><br>then<br><code style="color:var(--accent);">node server.js</code><br>in the <b>backend</b> folder.
+    </div>`;
+}
+
+// ── Render Stats ──────────────────────────
+function renderStats(d) {
+  document.getElementById('s-total').textContent = d.totalBins;
+  document.getElementById('s-warn').textContent = `${d.criticalBins} critical · ${d.warningBins} warnings`;
+  document.getElementById('s-recycle').textContent = d.recyclingRate + '%';
+  document.getElementById('s-vehicles').textContent = d.activeVehicles;
+  document.getElementById('s-alerts').textContent = d.criticalBins + d.warningBins;
+  document.getElementById('s-alerts-sub').textContent = `${d.criticalBins} critical · ${d.warningBins} near full`;
+
+  const t = d.todayStats;
+  if (t) {
+    document.getElementById('ms-total').textContent = (t.total_collected/1000).toFixed(1) + 'T';
+    document.getElementById('ms-recycled').textContent = (t.recycled_kg/1000).toFixed(1) + 'T';
+    document.getElementById('ms-co2').textContent = t.co2_saved.toFixed(1) + 'T';
+    document.getElementById('ms-overflow').textContent = t.overflow_prevented;
+  }
+  document.getElementById('map-tag').textContent = d.totalBins + ' SENSORS ACTIVE';
+}
+
+// ── Render Bins ───────────────────────────
+function renderBins(bins) {
+  const panel = document.getElementById('binsPanel');
+  if (!bins.length) { panel.innerHTML = '<div class="loading">No bins found</div>'; return; }
+
+  panel.innerHTML = bins.slice(0, 6).map(b => `
+    <div class="bin-row">
+      <div class="bin-icon" style="background:${binBg(b.status)};">${binEmoji(b.waste_type)}</div>
+      <div class="bin-info">
+        <div class="bin-name" style="color:${binColor(b.status)};">${b.name}</div>
+        <div class="bin-loc">${b.waste_type} · Sensor ${b.sensor_id}</div>
+      </div>
+      <div class="bin-fill-wrap">
+        <div class="bin-pct" style="color:${binColor(b.status)};">${b.fill_level}%</div>
+        <div class="fill-bar"><div class="fill-bar-inner" style="width:${b.fill_level}%;background:${binColor(b.status)};"></div></div>
+      </div>
+    </div>
+  `).join('') + `
+    <div style="padding:8px 0 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-size:10px;color:var(--muted);">${bins.length} sensors total</span>
+      <span style="font-size:10px;color:var(--text2);">Updated just now</span>
+    </div>`;
+}
+
+// ── Render Alerts ─────────────────────────
+function renderAlerts(alerts) {
+  const list = document.getElementById('alertsList');
+  document.getElementById('alertTag').textContent = alerts.filter(a => a.type === 'critical').length + ' CRITICAL';
+
+  if (!alerts.length) {
+    list.innerHTML = '<div style="padding:20px;color:var(--muted);font-size:12px;text-align:center;">✅ No active alerts</div>';
+    return;
+  }
+
+  const icons = { critical: '🚨', warning: '⚠️', info: '✅' };
+  list.innerHTML = alerts.map(a => `
+    <div class="alert-item ${a.type}" id="alert-${a.id}">
+      <div class="alert-icon">${icons[a.type] || '•'}</div>
+      <div style="flex:1;">
+        <div>${a.message}</div>
+        <div class="alert-time">${timeAgo(a.created_at)}</div>
+      </div>
+      <button class="resolve-btn" onclick="resolveAlert(${a.id})">RESOLVE</button>
+    </div>
+  `).join('');
+}
+
+// ── Render Routes ─────────────────────────
+function renderRoutes(routes) {
+  const list = document.getElementById('routeList');
+  list.innerHTML = routes.map(r => `
+    <div class="route-item">
+      <div>
+        <div class="route-name">${r.name}</div>
+        <div class="route-meta">${r.zones} · ${r.bin_count} bins · ${r.distance_km} km</div>
+        <div class="route-meta" style="color:var(--accent);margin-top:3px;">${r.vehicle_no || 'Unassigned'} · ${r.driver_name || '—'}</div>
+      </div>
+      <div class="route-status ${r.status}">${r.status.toUpperCase()}</div>
+    </div>
+  `).join('');
+}
+
+// ── Render Chart ───────────────────────────
+function renderChart(weekStats) {
+  if (!weekStats || !weekStats.length) return;
+  const chart = document.getElementById('barChart');
+  const days = ['MON','TUE','WED','THU','FRI','SAT','SUN'];
+  const maxVal = Math.max(...weekStats.map(s => s.total_collected));
+
+  chart.innerHTML = weekStats.map((s, i) => {
+    const h1 = Math.round((s.total_collected / maxVal) * 90);
+    const h2 = Math.round((s.recycled_kg / maxVal) * 90);
+    const d = new Date(s.date);
+    const label = days[d.getDay()] || '—';
+    return `
+      <div class="bar-group">
+        <div class="bar-wrap">
+          <div class="bar green" style="height:${h1}px;" title="Collected: ${(s.total_collected/1000).toFixed(1)}T"></div>
+          <div class="bar cyan"  style="height:${h2}px;" title="Recycled: ${(s.recycled_kg/1000).toFixed(1)}T"></div>
+        </div>
+        <div class="bar-label">${label}</div>
+      </div>`;
+  }).join('');
+}
+
+// ── Render Donut ──────────────────────────
+function renderDonut(d) {
+  const seg = d.todayStats || {};
+  const total = seg.total_collected || 1;
+  const org  = ((seg.organic_kg  || 0) / total * 100).toFixed(1);
+  const rec  = ((seg.recycled_kg || 0) / total * 100).toFixed(1);
+  const haz  = ((seg.hazardous_kg|| 0) / total * 100).toFixed(1);
+  const res  = ((seg.residual_kg || 0) / total * 100).toFixed(1);
+
+  // Build donut arcs
+  const items = [
+    { pct: parseFloat(org), color: 'var(--accent)',  label: 'Organic' },
+    { pct: parseFloat(rec), color: 'var(--accent2)', label: 'Recycled' },
+    { pct: parseFloat(haz), color: 'var(--accent3)', label: 'Hazardous' },
+    { pct: parseFloat(res), color: 'var(--warn)',     label: 'Residual' },
+  ];
+  const C = 314;
+  let offset = 0;
+  const arcs = items.map(item => {
+    const dash = (item.pct / 100) * C;
+    const arc = `<circle cx="70" cy="70" r="50" fill="none" stroke="${item.color}" stroke-width="18"
+      stroke-dasharray="${dash} ${C}" stroke-dashoffset="${-offset}" transform="rotate(-90 70 70)"/>`;
+    offset += dash;
+    return arc;
+  }).join('');
+
+  document.getElementById('donutWrap').innerHTML = `
+    <svg viewBox="0 0 140 140" width="140" height="140">
+      ${arcs}
+      <text x="70" y="67" text-anchor="middle" fill="#d4f0da" font-size="18" font-family="Syne,sans-serif" font-weight="800">${d.recyclingRate}%</text>
+      <text x="70" y="82" text-anchor="middle" fill="#4a6b52" font-size="9" font-family="monospace">RECYCLED</text>
+    </svg>
+    <div class="donut-labels">
+      ${items.map(i => `
+        <div class="donut-label-row">
+          <div class="donut-label-name"><div class="donut-color" style="background:${i.color};"></div>${i.label}</div>
+          <div class="donut-label-val" style="color:${i.color};">${i.pct}%</div>
+        </div>`).join('')}
+    </div>`;
+}
+
+// ── Render Map Bins ────────────────────────
+const MAP_POSITIONS = [
+  {x:200,y:55},{x:370,y:55},{x:530,y:55},
+  {x:55,y:155},{x:200,y:155},{x:370,y:150},{x:530,y:155},{x:640,y:155},
+  {x:200,y:250},{x:370,y:250}
+];
+
+function renderMapBins(bins) {
+  const g = document.getElementById('mapBins');
+  g.innerHTML = bins.slice(0, 10).map((b, i) => {
+    const p = MAP_POSITIONS[i] || {x:60,y:60};
+    const c = b.status === 'critical' ? '#ff6b35' : b.status === 'warning' ? '#ffdd00' : '#2dff72';
+    return `
+      <circle cx="${p.x}" cy="${p.y}" r="9" fill="${c}" opacity="0.2"/>
+      <circle cx="${p.x}" cy="${p.y}" r="6" fill="${c}"/>
+      ${b.status === 'critical' ? `<text x="${p.x}" y="${p.y+3}" text-anchor="middle" fill="white" font-size="7" font-weight="bold">!</text>` : ''}`;
+  }).join('');
+}
+
+// ── Populate bin selector ─────────────────
+function populateBinSelect(bins) {
+  const sel = document.getElementById('simBinSelect');
+  sel.innerHTML = '<option value="">Select bin...</option>' +
+    bins.map(b => `<option value="${b.id}">${b.sensor_id} — ${b.name} (${b.fill_level}%)</option>`).join('');
+}
+
+// ── Simulator actions ─────────────────────
+async function simulateFill() {
+  const id = document.getElementById('simBinSelect').value;
+  const fill = document.getElementById('simFill').value;
+  const res = document.getElementById('simResult');
+  if (!id || fill === '') { showSimResult('Please select a bin and enter a fill level.', false); return; }
+  try {
+    const r = await fetch(`${API}/bins/${id}/fill`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fill_level: parseInt(fill) })
+    });
+    const d = await r.json();
+    showSimResult(d.success ? `✅ ${d.message} — Status: ${d.status}` : `❌ ${d.error}`, d.success);
+    if (d.success) setTimeout(loadDashboard, 500);
+  } catch (e) { showSimResult('❌ Cannot reach backend. Is the server running?', false); }
+}
+
+async function simulateCollect() {
+  const id = document.getElementById('simBinSelect').value;
+  if (!id) { showSimResult('Please select a bin first.', false); return; }
+  try {
+    const r = await fetch(`${API}/bins/${id}/collect`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ weight_kg: 48 })
+    });
+    const d = await r.json();
+    showSimResult(d.success ? `✅ ${d.message}` : `❌ ${d.error}`, d.success);
+    if (d.success) setTimeout(loadDashboard, 500);
+  } catch (e) { showSimResult('❌ Cannot reach backend. Is the server running?', false); }
+}
+
+async function resolveAlert(id) {
+  document.getElementById('alert-' + id)?.remove();
+  await fetch(`${API}/alerts/${id}/resolve`, { method: 'PUT' });
+}
+
+function showSimResult(msg, ok) {
+  const el = document.getElementById('simResult');
+  el.textContent = msg;
+  el.className = 'sim-result ' + (ok ? 'ok' : 'err');
+  el.style.display = 'block';
+}
+
+// ── Time ago helper ───────────────────────
+function timeAgo(dt) {
+  if (!dt) return '';
+  const s = Math.floor((Date.now() - new Date(dt).getTime()) / 1000);
+  if (s < 60) return s + ' seconds ago';
+  if (s < 3600) return Math.floor(s/60) + ' minutes ago';
+  return Math.floor(s/3600) + ' hours ago';
+}
+
+// ── Start ─────────────────────────────────
+loadDashboard();
+setInterval(loadDashboard, 15000); // Refresh every 15 seconds
+</script>
+</body>
+</html>
